@@ -3,6 +3,7 @@ import { GRID_TARIFFS, lookupPostcode } from '../data/gridTariffs';
 import { EV_PRESETS } from '../data/presets';
 import type { ChargingHabit, GridTariff, UserInputs } from '../engine/types';
 import { formatInt } from '../utils/format';
+import { EvSearchPicker } from './EvSearchPicker';
 
 interface QuickInputsProps {
   inputs: UserInputs;
@@ -96,18 +97,11 @@ export function QuickInputs({ inputs, dso, onChange }: QuickInputsProps) {
             {inputs.whPerKm} Wh/km ({(1000 / inputs.whPerKm).toFixed(1)} km/kWh)
           </span>
         </label>
-        <select
-          id="ev-preset"
-          value={inputs.evPresetId}
-          onChange={(e) => handlePresetChange(e.target.value)}
-          className="w-full rounded-xl border border-slate-200 dark:border-[#2e2e2e] bg-slate-50 dark:bg-[#141414] px-3 py-2.5 text-sm text-slate-900 dark:text-[#e5e5e5] focus:outline-none focus:ring-2 focus:ring-[#0078d4]/50"
-        >
-          {EV_PRESETS.map((ev) => (
-            <option key={ev.id} value={ev.id}>
-              {ev.name} ({ev.whPerKm} Wh/km)
-            </option>
-          ))}
-        </select>
+        <EvSearchPicker
+          selectedId={inputs.evPresetId}
+          whPerKm={inputs.whPerKm}
+          onSelect={handlePresetChange}
+        />
         <input
           type="range"
           min={130}

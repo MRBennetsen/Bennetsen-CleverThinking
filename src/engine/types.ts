@@ -8,6 +8,7 @@ export type EnergySurchargeMode = '2026-avg' | 'live' | 'custom';
 
 export interface EvPreset {
   id: string;
+  brand: string;
   name: string;
   whPerKm: number;
   note: string;

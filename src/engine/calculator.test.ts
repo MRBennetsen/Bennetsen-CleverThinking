@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { get2026HistoricalAverageSurcharge } from '../data/cleverSurchargeHistory';
 import { buildSpotSummaryFromHourly, getFallbackSpotPrices } from '../data/fallbackPrices';
 import { getDsoById, lookupPostcode } from '../data/gridTariffs';
+import { EV_PRESETS, filterEvPresets } from '../data/presets';
 import { aggregateEdsRecords } from '../services/energiDataService';
 import {
   calculateAll,
@@ -207,5 +208,17 @@ describe('Clever Thinking beregningsmotor', () => {
     expect(insights.length).toBeGreaterThanOrEqual(3);
     expect(insights.length).toBeLessThanOrEqual(4);
     expect(insights.some((i) => i.title.includes('Energitillæg'))).toBe(true);
+  });
+
+  it('indeholder 55+ unikke elbiler og understøtter multi-ord søgning', () => {
+    expect(EV_PRESETS.length).toBeGreaterThanOrEqual(55);
+    const ids = new Set(EV_PRESETS.map((ev) => ev.id));
+    expect(ids.size).toBe(EV_PRESETS.length);
+    expect(EV_PRESETS.every((ev) => ev.whPerKm >= 110 && ev.whPerKm <= 300)).toBe(true);
+
+    expect(filterEvPresets('tesla y').some((ev) => ev.id === 'tesla-model-y')).toBe(true);
+    expect(filterEvPresets('skoda').some((ev) => ev.id === 'skoda-elroq')).toBe(true);
+    expect(filterEvPresets('id.7').some((ev) => ev.id === 'vw-id7')).toBe(true);
+    expect(filterEvPresets('xpeng').length).toBeGreaterThanOrEqual(3);
   });
 });
