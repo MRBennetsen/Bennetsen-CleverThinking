@@ -55,6 +55,8 @@ export interface UserInputs {
   postcode: string;
   dsoId: string;
   homeChargingPct: number;
+  workChargingPct: number;
+  workChargingPrice: number;
   chargingHabit: ChargingHabit;
   taxRegime: TaxRegime;
   twoEvs: boolean;
@@ -64,6 +66,7 @@ export interface UserInputs {
   solarOffsetPct: number;
   publicChargingPrice: number;
   chargerPurchaseCost: number;
+  cleverSetupFee: number;
   chargerAmortizationYears: number;
   includeChargerAmortization: boolean;
   priceShockMultiplier: number;
@@ -129,16 +132,23 @@ export interface HomeElectricitySummary {
   cleverEnergySurchargePerKwh: number;
 }
 
+export interface BreakEvenMetrics {
+  kmBreakEven: number | null;
+  publicShareBreakEven: number | null;
+}
+
 export interface CalculationSummary {
   baseDrivingKwh: number;
   totalAnnualKwh: number;
   homeKwh: number;
+  workKwh: number;
   publicKwh: number;
   totalKm: number;
   homeSummary: HomeElectricitySummary;
   results: ProviderResult[];
   winner: ProviderResult;
   cleverReference: ProviderResult | null;
+  breakEven: BreakEvenMetrics;
 }
 
 export interface BreakEvenPoint {

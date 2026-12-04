@@ -23,6 +23,10 @@ export function encodeInputsToSearch(inputs: UserInputs): string {
   params.set('zip', inputs.postcode);
   params.set('dso', inputs.dsoId);
   params.set('home', String(inputs.homeChargingPct));
+  if (inputs.workChargingPct > 0) {
+    params.set('wp', String(inputs.workChargingPct));
+    params.set('wpr', String(inputs.workChargingPrice));
+  }
   params.set('habit', inputs.chargingHabit);
   params.set('tax', inputs.taxRegime);
   params.set('two', inputs.twoEvs ? '1' : '0');
@@ -34,6 +38,9 @@ export function encodeInputsToSearch(inputs: UserInputs): string {
   params.set('sol', String(inputs.solarOffsetPct));
   params.set('pub', String(inputs.publicChargingPrice));
   params.set('box', String(inputs.chargerPurchaseCost));
+  if (inputs.cleverSetupFee > 0) {
+    params.set('csf', String(inputs.cleverSetupFee));
+  }
   params.set('yrs', String(inputs.chargerAmortizationYears));
   params.set('amort', inputs.includeChargerAmortization ? '1' : '0');
   params.set('shock', String(inputs.priceShockMultiplier));
@@ -86,6 +93,8 @@ export function decodeInputsFromSearch(search: string): UserInputs {
     postcode: params.get('zip') || DEFAULT_USER_INPUTS.postcode,
     dsoId: params.get('dso') || DEFAULT_USER_INPUTS.dsoId,
     homeChargingPct: clampNumber(params.get('home'), DEFAULT_USER_INPUTS.homeChargingPct, 0, 100),
+    workChargingPct: clampNumber(params.get('wp'), DEFAULT_USER_INPUTS.workChargingPct, 0, 100),
+    workChargingPrice: clampNumber(params.get('wpr'), DEFAULT_USER_INPUTS.workChargingPrice, 0, 8),
     chargingHabit,
     taxRegime,
     twoEvs: parseBool(params.get('two'), DEFAULT_USER_INPUTS.twoEvs),
@@ -95,6 +104,7 @@ export function decodeInputsFromSearch(search: string): UserInputs {
     solarOffsetPct: clampNumber(params.get('sol'), DEFAULT_USER_INPUTS.solarOffsetPct, 0, 100),
     publicChargingPrice: clampNumber(params.get('pub'), DEFAULT_USER_INPUTS.publicChargingPrice, 1, 8),
     chargerPurchaseCost: clampNumber(params.get('box'), DEFAULT_USER_INPUTS.chargerPurchaseCost, 0, 25000),
+    cleverSetupFee: clampNumber(params.get('csf'), DEFAULT_USER_INPUTS.cleverSetupFee, 0, 25000),
     chargerAmortizationYears: clampNumber(
       params.get('yrs'),
       DEFAULT_USER_INPUTS.chargerAmortizationYears,

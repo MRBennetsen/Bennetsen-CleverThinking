@@ -1,6 +1,7 @@
 import { get2026HistoricalAverageSurcharge } from '../data/cleverSurchargeHistory';
 import { CLEVER_ENERGY_SURCHARGE_THRESHOLD_INKL_MOMS, PROVIDERS } from '../data/providers';
 import type {
+  BreakEvenMetrics,
   BreakEvenPoint,
   CalculationSummary,
   CostLineItem,
@@ -20,6 +21,8 @@ export const DEFAULT_USER_INPUTS: UserInputs = {
   postcode: '2100',
   dsoId: 'radius',
   homeChargingPct: 85,
+  workChargingPct: 0,
+  workChargingPrice: 0,
   chargingHabit: 'night',
   taxRegime: '2026-2027',
   twoEvs: false,
@@ -29,6 +32,7 @@ export const DEFAULT_USER_INPUTS: UserInputs = {
   solarOffsetPct: 0,
   publicChargingPrice: 3.99,
   chargerPurchaseCost: 6500,
+  cleverSetupFee: 0,
   chargerAmortizationYears: 5,
   includeChargerAmortization: true,
   priceShockMultiplier: 1.0,
@@ -43,6 +47,7 @@ export function calculateAnnualEnergyKwh(inputs: UserInputs): {
   baseDrivingKwh: number;
   totalAnnualKwh: number;
   homeKwh: number;
+  workKwh: number;
   publicKwh: number;
 } {
   const totalKm = inputs.annualKm + (inputs.twoEvs ? inputs.secondEvKm : 0);
@@ -51,17 +56,23 @@ export function calculateAnnualEnergyKwh(inputs: UserInputs): {
   const lossFactor = Math.max(0.5, 1 - inputs.chargingLossPct / 100);
   const totalAnnualKwh = withWinter / lossFactor;
 
+  const effectiveWorkPct = Math.min(100, Math.max(0, inputs.workChargingPct));
+  const remainingAfterWork = 100 - effectiveWorkPct;
   const effectiveHomePct = inputs.hasHomeCharger
-    ? Math.min(100, Math.max(0, inputs.homeChargingPct))
+    ? Math.min(remainingAfterWork, Math.max(0, inputs.homeChargingPct))
     : 0;
+  const effectivePublicPct = Math.max(0, 100 - effectiveWorkPct - effectiveHomePct);
+
+  const workKwh = totalAnnualKwh * (effectiveWorkPct / 100);
   const homeKwh = totalAnnualKwh * (effectiveHomePct / 100);
-  const publicKwh = Math.max(0, totalAnnualKwh - homeKwh);
+  const publicKwh = totalAnnualKwh * (effectivePublicPct / 100);
 
   return {
     totalKm,
     baseDrivingKwh,
     totalAnnualKwh,
     homeKwh,
+    workKwh,
     publicKwh,
   };
 }
@@ -174,7 +185,9 @@ export function evaluateProvider(
           ? 'Live Energinet'
           : 'Manuel sats';
 
-    cleverEnergySurcharge = homeSummary.cleverEnergySurchargePerKwh * energy.totalAnnualKwh;
+    const cleverBilledKwh =
+      provider.cleverMode === 'no-box' ? energy.publicKwh : energy.homeKwh + energy.publicKwh;
+    cleverEnergySurcharge = homeSummary.cleverEnergySurchargePerKwh * cleverBilledKwh;
     if (cleverEnergySurcharge > 0.5) {
       breakdown.push({
         label: 'Clever energitillæg',
@@ -186,6 +199,21 @@ export function evaluateProvider(
         label: 'Clever energitillæg',
         amount: 0,
         detail: `0,00 kr./kWh (${surchargeModeLabel} — under 0,89 kr. inkl. moms)`,
+      });
+    }
+
+    if (
+      provider.cleverMode !== 'no-box' &&
+      inputs.hasHomeCharger &&
+      inputs.includeChargerAmortization &&
+      inputs.cleverSetupFee > 0
+    ) {
+      const setupAmortization =
+        inputs.cleverSetupFee / Math.max(1, inputs.chargerAmortizationYears);
+      breakdown.push({
+        label: 'Afskrivning af Clever oprettelse',
+        amount: setupAmortization,
+        detail: `${inputs.cleverSetupFee} kr. over ${inputs.chargerAmortizationYears} år`,
       });
     }
 
@@ -241,6 +269,14 @@ export function evaluateProvider(
         detail: `${Math.round(energy.publicKwh)} kWh inkluderet`,
       });
     }
+
+    if (energy.workKwh > 0) {
+      breakdown.push({
+        label: 'Ladning på arbejdspladsen',
+        amount: energy.workKwh * inputs.workChargingPrice,
+        detail: `${Math.round(energy.workKwh)} kWh × ${inputs.workChargingPrice.toFixed(2)} kr./kWh`,
+      });
+    }
   } else {
     const annualSub = provider.monthlyFee * 12;
     breakdown.push({
@@ -292,6 +328,14 @@ export function evaluateProvider(
         label: 'Offentlig opladning & lynladning',
         amount: publicCost,
         detail: `${Math.round(energy.publicKwh)} kWh × ${effectivePublicPrice.toFixed(2)} kr./kWh`,
+      });
+    }
+
+    if (energy.workKwh > 0) {
+      breakdown.push({
+        label: 'Ladning på arbejdspladsen',
+        amount: energy.workKwh * inputs.workChargingPrice,
+        detail: `${Math.round(energy.workKwh)} kWh × ${inputs.workChargingPrice.toFixed(2)} kr./kWh`,
       });
     }
 
@@ -372,17 +416,77 @@ export function calculateAll(
     diffVsCleverOne: cleverRef ? r.annualCost - cleverRef.annualCost : null,
   }));
 
+  const breakEven = findBreakEvenMetrics(inputs, spotData, dso);
+
   return {
     baseDrivingKwh: energy.baseDrivingKwh,
     totalAnnualKwh: energy.totalAnnualKwh,
     homeKwh: energy.homeKwh,
+    workKwh: energy.workKwh,
     publicKwh: energy.publicKwh,
     totalKm: energy.totalKm,
     homeSummary,
     results,
     winner: results[0],
     cleverReference: results.find((r) => r.id === cleverRef?.id) ?? null,
+    breakEven,
   };
+}
+
+export function findBreakEvenMetrics(
+  inputs: UserInputs,
+  spotData: SpotPriceData,
+  dso: GridTariff,
+): BreakEvenMetrics {
+  const homeSummary = calculateHomeElectricityPrices(inputs, spotData, dso);
+  const nonCleverAll = PROVIDERS.filter((p) => !p.isCleverOne);
+
+  const evalBestNonClever = (simInputs: UserInputs, energy: ReturnType<typeof calculateAnnualEnergyKwh>) => {
+    const eligible = nonCleverAll.filter((p) =>
+      simInputs.hasHomeCharger ? !p.requiresNoHomeChargerOnly : !p.requiresHomeCharger,
+    );
+    return Math.min(
+      ...eligible.map((p) => evaluateProvider(p, simInputs, energy, homeSummary).annualCost),
+    );
+  };
+
+  let kmBreakEven: number | null = null;
+  const cleverKmProvider = findProvider(
+    inputs.hasHomeCharger ? 'clever-one-own-el' : 'clever-one-no-box',
+  );
+  for (let km = 2500; km <= 80000; km += 500) {
+    const simInputs: UserInputs = { ...inputs, annualKm: km };
+    const energy = calculateAnnualEnergyKwh(simInputs);
+    const cleverCost = evaluateProvider(cleverKmProvider, simInputs, energy, homeSummary).annualCost;
+    const bestAlt = evalBestNonClever(simInputs, energy);
+    if (cleverCost <= bestAlt) {
+      kmBreakEven = km;
+      break;
+    }
+  }
+
+  let publicShareBreakEven: number | null = null;
+  for (let publicPct = 0; publicPct <= 100; publicPct += 1) {
+    const workPct = Math.min(inputs.workChargingPct, 100 - publicPct);
+    const homePct = Math.max(0, 100 - workPct - publicPct);
+    const hasHome = inputs.hasHomeCharger && homePct > 0;
+    const simInputs: UserInputs = {
+      ...inputs,
+      hasHomeCharger: hasHome,
+      homeChargingPct: homePct,
+      workChargingPct: workPct,
+    };
+    const energy = calculateAnnualEnergyKwh(simInputs);
+    const cleverProvider = findProvider(hasHome ? 'clever-one-own-el' : 'clever-one-no-box');
+    const cleverCost = evaluateProvider(cleverProvider, simInputs, energy, homeSummary).annualCost;
+    const bestAlt = evalBestNonClever(simInputs, energy);
+    if (cleverCost <= bestAlt) {
+      publicShareBreakEven = publicPct;
+      break;
+    }
+  }
+
+  return { kmBreakEven, publicShareBreakEven };
 }
 
 function findProvider(id: string): ProviderConfig {
@@ -462,11 +566,13 @@ export function generatePublicShareBreakEvenSeries(
   const homeSummary = calculateHomeElectricityPrices(inputs, spotData, dso);
 
   for (let publicPct = 0; publicPct <= 100; publicPct += 10) {
-    const homePct = 100 - publicPct;
+    const workPct = Math.min(inputs.workChargingPct, 100 - publicPct);
+    const homePct = Math.max(0, 100 - workPct - publicPct);
     const simInputs: UserInputs = {
       ...inputs,
       hasHomeCharger: homePct > 0,
       homeChargingPct: homePct,
+      workChargingPct: workPct,
     };
     const energy = calculateAnnualEnergyKwh(simInputs);
 

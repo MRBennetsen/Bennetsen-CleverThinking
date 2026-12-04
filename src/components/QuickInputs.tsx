@@ -191,7 +191,14 @@ export function QuickInputs({ inputs, dso, onChange }: QuickInputsProps) {
             <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-[#b5b5b5]">
               <span>Hvor meget lader du hjemme?</span>
               <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                {inputs.homeChargingPct}% hjemme · {100 - inputs.homeChargingPct}% ude
+                {(() => {
+                  const effWork = Math.min(100, Math.max(0, inputs.workChargingPct));
+                  const effHome = Math.min(100 - effWork, Math.max(0, inputs.homeChargingPct));
+                  const effPub = Math.max(0, 100 - effWork - effHome);
+                  return effWork > 0
+                    ? `${effHome}% hjemme · ${effWork}% job · ${effPub}% ude`
+                    : `${effHome}% hjemme · ${effPub}% ude`;
+                })()}
               </span>
             </div>
             <input

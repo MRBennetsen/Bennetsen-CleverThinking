@@ -9,10 +9,11 @@ import {
   calculateAnnualEnergyKwh,
   calculateHomeElectricityPrices,
   DEFAULT_USER_INPUTS,
+  findBreakEvenMetrics,
   generateKmBreakEvenSeries,
   generatePublicShareBreakEvenSeries,
 } from './calculator';
-import { generateAiInsights } from './insights';
+import { buildShareSummaryText, generateAiInsights } from './insights';
 import { decodeInputsFromSearch, encodeInputsToSearch } from './urlState';
 
 describe('Clever Thinking beregningsmotor', () => {
@@ -194,6 +195,9 @@ describe('Clever Thinking beregningsmotor', () => {
       customCleverReimbursement: 2.15,
       energySurchargeMode: 'custom' as const,
       customEnergySurcharge: 1.35,
+      workChargingPct: 30,
+      workChargingPrice: 1.5,
+      cleverSetupFee: 2499,
       hasHeatPumpOrSolarExemption: true,
     };
     const search = encodeInputsToSearch(custom);
@@ -222,5 +226,61 @@ describe('Clever Thinking beregningsmotor', () => {
     expect(filterEvPresets('xpeng').length).toBeGreaterThanOrEqual(3);
     expect(filterEvPresets('kgm torres').some((ev) => ev.id === 'kgm-torres-evx')).toBe(true);
     expect(filterEvPresets('ssangyong').some((ev) => ev.id === 'kgm-torres-evx')).toBe(true);
+  });
+
+  it('håndterer ladning på arbejdspladsen og afskrivning af Clever-oprettelse korrekt', () => {
+    const withWork = calculateAll(
+      {
+        ...DEFAULT_USER_INPUTS,
+        homeChargingPct: 60,
+        workChargingPct: 40,
+        workChargingPrice: 0,
+      },
+      spotDk2,
+      radiusDso,
+    );
+    expect(withWork.homeKwh + withWork.workKwh + withWork.publicKwh).toBeCloseTo(
+      withWork.totalAnnualKwh,
+      4,
+    );
+    expect(withWork.publicKwh).toBeCloseTo(0, 4);
+
+    const noSetup = calculateAll({ ...DEFAULT_USER_INPUTS, cleverSetupFee: 0 }, spotDk2, radiusDso);
+    const withSetup = calculateAll(
+      {
+        ...DEFAULT_USER_INPUTS,
+        cleverSetupFee: 2500,
+        chargerAmortizationYears: 5,
+        homeChargingPct: 50,
+      },
+      spotDk2,
+      radiusDso,
+    );
+    const noSetupClever = noSetup.results.find((r) => r.id === 'clever-one-power')!;
+    const withSetupClever = withSetup.results.find((r) => r.id === 'clever-one-power')!;
+    expect(withSetupClever.annualCost - noSetupClever.annualCost).toBeCloseTo(500, 2);
+
+    const noBoxNoSetup = noSetup.results.find((r) => r.id === 'clever-one-no-box');
+    const noBoxWithSetup = withSetup.results.find((r) => r.id === 'clever-one-no-box');
+    if (noBoxNoSetup && noBoxWithSetup) {
+      expect(noBoxWithSetup.annualCost).toBeCloseTo(noBoxNoSetup.annualCost, 2);
+    }
+  });
+
+  it('beregner eksakt break-even og formaterer Facebook-opsummering', () => {
+    const metrics = findBreakEvenMetrics(DEFAULT_USER_INPUTS, spotDk2, radiusDso);
+    expect(metrics.publicShareBreakEven).not.toBeNull();
+    expect(metrics.publicShareBreakEven!).toBeGreaterThan(0);
+    expect(metrics.publicShareBreakEven!).toBeLessThanOrEqual(100);
+
+    const summary = calculateAll(DEFAULT_USER_INPUTS, spotDk2, radiusDso);
+    const text = buildShareSummaryText(
+      summary,
+      DEFAULT_USER_INPUTS,
+      'https://clever-thinking.bennetsen.dk/',
+    );
+    expect(text).toContain('Clever Thinking');
+    expect(text).toContain('Billigst:');
+    expect(text).toContain('https://clever-thinking.bennetsen.dk/');
   });
 });

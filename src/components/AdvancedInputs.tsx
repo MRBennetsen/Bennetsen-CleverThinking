@@ -200,6 +200,64 @@ export function AdvancedInputs({
             </div>
           </div>
 
+          {/* Ladning på arbejdspladsen */}
+          <div className="rounded-xl border border-slate-200 dark:border-[#2a2a2a] bg-slate-50/70 dark:bg-[#141414] p-3.5 space-y-3">
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs text-slate-600 dark:text-[#b5b5b5]">
+                <span>Ladning på arbejdspladsen</span>
+                <span className="tabular-nums font-semibold text-[#0078d4] dark:text-[#3898ff]">
+                  {inputs.workChargingPct}% af forbruget
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={80}
+                step={5}
+                value={inputs.workChargingPct}
+                onChange={(e) => onChange({ workChargingPct: Number(e.target.value) })}
+                className="w-full cursor-pointer"
+              />
+            </div>
+
+            {inputs.workChargingPct > 0 && (
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-slate-500 dark:text-[#8f8f8f]">
+                    Pris på arbejdspladsen (kr./kWh):
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={8}
+                    step={0.1}
+                    value={inputs.workChargingPrice}
+                    onChange={(e) =>
+                      onChange({ workChargingPrice: Math.max(0, Number(e.target.value)) })
+                    }
+                    className="w-24 rounded-lg border border-slate-200 dark:border-[#2e2e2e] bg-white dark:bg-[#1c1c1c] px-2 py-1 text-xs tabular-nums text-right"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: '0,00 kr. (Gratis)', val: 0 },
+                    { label: '1,50 kr.', val: 1.5 },
+                    { label: '2,50 kr.', val: 2.5 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => onChange({ workChargingPrice: preset.val })}
+                      className="px-2.5 py-1 rounded-full text-[11px] cv-pill hover:border-[#0078d4] cursor-pointer"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Ladeboks afskrivning */}
           {inputs.hasHomeCharger && (
             <div className="rounded-xl border border-slate-200 dark:border-[#2a2a2a] bg-slate-50/70 dark:bg-[#141414] p-3.5 space-y-3">
@@ -221,40 +279,77 @@ export function AdvancedInputs({
               </label>
 
               {inputs.includeChargerAmortization && (
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] text-slate-500 dark:text-[#8f8f8f] mb-1">
-                      Boks + installation (kr.)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={25000}
-                      step={500}
-                      value={inputs.chargerPurchaseCost}
-                      onChange={(e) =>
-                        onChange({ chargerPurchaseCost: Math.max(0, Number(e.target.value)) })
-                      }
-                      className="w-full rounded-lg border border-slate-200 dark:border-[#2e2e2e] bg-white dark:bg-[#1c1c1c] px-2.5 py-1.5 text-xs tabular-nums"
-                    />
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] text-slate-500 dark:text-[#8f8f8f] mb-1">
+                        Egen boks + inst. (kr.)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={25000}
+                        step={500}
+                        value={inputs.chargerPurchaseCost}
+                        onChange={(e) =>
+                          onChange({ chargerPurchaseCost: Math.max(0, Number(e.target.value)) })
+                        }
+                        className="w-full rounded-lg border border-slate-200 dark:border-[#2e2e2e] bg-white dark:bg-[#1c1c1c] px-2.5 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 dark:text-[#8f8f8f] mb-1">
+                        Clever oprettelse (kr.)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={25000}
+                        step={500}
+                        value={inputs.cleverSetupFee}
+                        onChange={(e) =>
+                          onChange({ cleverSetupFee: Math.max(0, Number(e.target.value)) })
+                        }
+                        className="w-full rounded-lg border border-slate-200 dark:border-[#2e2e2e] bg-white dark:bg-[#1c1c1c] px-2.5 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 dark:text-[#8f8f8f] mb-1">
+                        Afskrivning (år)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={15}
+                        step={1}
+                        value={inputs.chargerAmortizationYears}
+                        onChange={(e) =>
+                          onChange({
+                            chargerAmortizationYears: Math.max(1, Number(e.target.value)),
+                          })
+                        }
+                        className="w-full rounded-lg border border-slate-200 dark:border-[#2e2e2e] bg-white dark:bg-[#1c1c1c] px-2.5 py-1.5 text-xs tabular-nums"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-[11px] text-slate-500 dark:text-[#8f8f8f] mb-1">
-                      Afskrivning (år)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={15}
-                      step={1}
-                      value={inputs.chargerAmortizationYears}
-                      onChange={(e) =>
-                        onChange({
-                          chargerAmortizationYears: Math.max(1, Number(e.target.value)),
-                        })
-                      }
-                      className="w-full rounded-lg border border-slate-200 dark:border-[#2e2e2e] bg-white dark:bg-[#1c1c1c] px-2.5 py-1.5 text-xs tabular-nums"
-                    />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-slate-500 dark:text-[#8f8f8f]">
+                      Clever oprettelse:
+                    </span>
+                    {[
+                      { label: '0 kr.', val: 0 },
+                      { label: '2.499 kr.', val: 2499 },
+                      { label: '7.499 kr.', val: 7499 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => onChange({ cleverSetupFee: preset.val })}
+                        className="px-2 py-0.5 rounded-full text-[11px] cv-pill hover:border-[#0078d4] cursor-pointer"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}

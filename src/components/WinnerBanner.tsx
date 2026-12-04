@@ -1,5 +1,6 @@
-import { Activity, Trophy } from 'lucide-react';
-import { generateAiInsights } from '../engine/insights';
+import { Activity, Check, Copy, Trophy } from 'lucide-react';
+import { useState } from 'react';
+import { buildShareSummaryText, generateAiInsights } from '../engine/insights';
 import type { CalculationSummary, GridTariff, UserInputs } from '../engine/types';
 import { formatDkk, formatInt, formatKrPerUnit } from '../utils/format';
 
@@ -10,6 +11,7 @@ interface WinnerBannerProps {
 }
 
 export function WinnerBanner({ summary, inputs, dso }: WinnerBannerProps) {
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const { winner, cleverReference, homeSummary } = summary;
   const winnerIsClever = winner.category === 'clever';
   const cleverSavingsOrLoss = cleverReference
@@ -17,13 +19,44 @@ export function WinnerBanner({ summary, inputs, dso }: WinnerBannerProps) {
     : 0;
   const insights = generateAiInsights(summary, inputs, dso);
 
+  const handleCopySummary = async () => {
+    const shareUrl = typeof window !== 'undefined' ? window.location.href : 'https://clever-thinking.bennetsen.dk';
+    const text = buildShareSummaryText(summary, inputs, shareUrl);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 2500);
+    } catch {
+      window.prompt('Kopiér opsummering til kommentar:', text);
+    }
+  };
+
   return (
     <section className="ai-shimmer-border rounded-2xl p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cv-pill">
-            <Trophy className="h-3.5 w-3.5" />
-            Anbefaling · Optimal Ladeløsning
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cv-pill">
+              <Trophy className="h-3.5 w-3.5" />
+              Anbefaling · Optimal Ladeløsning
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleCopySummary()}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border border-slate-200 dark:border-[#333333] bg-white/80 dark:bg-[#141414] hover:border-[#0078d4] text-slate-700 dark:text-[#cccccc] transition-colors cursor-pointer"
+            >
+              {copiedSummary ? (
+                <>
+                  <Check className="h-3 w-3 text-[#3898ff]" />
+                  <span className="text-[#0078d4] dark:text-[#3898ff]">Opsummering kopieret!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3 text-[#0078d4] dark:text-[#3898ff]" />
+                  <span>Kopiér opsummering</span>
+                </>
+              )}
+            </button>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
             {winner.name}
@@ -89,7 +122,9 @@ export function WinnerBanner({ summary, inputs, dso }: WinnerBannerProps) {
             {formatInt(summary.totalAnnualKwh)} kWh/år
           </div>
           <div className="text-[11px] text-slate-400 dark:text-[#7a7a7a] tabular-nums">
-            ({formatInt(summary.homeKwh)} hjemme · {formatInt(summary.publicKwh)} ude)
+            {summary.workKwh > 0
+              ? `(${formatInt(summary.homeKwh)} hjemme · ${formatInt(summary.workKwh)} job · ${formatInt(summary.publicKwh)} ude)`
+              : `(${formatInt(summary.homeKwh)} hjemme · ${formatInt(summary.publicKwh)} ude)`}
           </div>
         </div>
 

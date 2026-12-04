@@ -13,45 +13,54 @@ export function generateAiInsights(
   dso: GridTariff,
 ): AiInsightItem[] {
   const insights: AiInsightItem[] = [];
-  const { winner, cleverReference, homeSummary } = summary;
+  const { winner, cleverReference, homeSummary, breakEven } = summary;
   const winnerIsClever = winner.category === 'clever';
 
-  // 1. Konklusion & årsag
+  // 1. Eksakt break-even eller konklusion
   if (inputs.twoEvs) {
     insights.push({
       title: '2 elbiler i husstanden',
-      body: `Clever One kræver 2 separate abonnementer (${formatDkk(849 * 2)}/md. før forbrug), mens din egen ladeboks deles om 1 aftale til ${formatInt(summary.totalKm)} km/år.`,
+      body: `Clever One kræver 2 separate abonnementer (${formatDkk(849 * 2)}/md. før tillæg), mens din egen ladeboks deles om 1 aftale til ${formatInt(summary.totalKm)} km/år.`,
       tone: 'blue',
     });
-  } else if (!inputs.hasHomeCharger) {
+  } else if (breakEven.kmBreakEven !== null || breakEven.publicShareBreakEven !== null) {
+    const kmPart =
+      breakEven.kmBreakEven !== null
+        ? `over ${formatInt(breakEven.kmBreakEven)} km/år`
+        : 'over 80.000 km/år';
+    const pubPart =
+      breakEven.publicShareBreakEven !== null
+        ? `eller over ${breakEven.publicShareBreakEven}% offentlig ladning`
+        : '';
+
     insights.push({
-      title: 'Uden hjemmelader',
-      body: `Ved 100 % offentlig opladning på ${formatInt(summary.totalAnnualKwh)} kWh/år ${
-        winnerIsClever
-          ? 'vinder Clever One (uden boks), fordi ude-prisen per kWh overstiger fastprisen.'
-          : `er ${winner.shortName} billigst i forhold til faste månedlige gebyrer.`
-      }`,
-      tone: 'blue',
-    });
-  } else if (winnerIsClever) {
-    insights.push({
-      title: 'Høj kørsel eller meget udeladning',
-      body: `Med ${formatInt(summary.totalKm)} km/år og ${100 - inputs.homeChargingPct}% offentlig opladning slår Clevers faste netværksadgang prisen på spot + lynladning.`,
+      title: winnerIsClever ? 'Clever One slår alternativet' : 'Dit eksakte break-even',
+      body: winnerIsClever
+        ? `Med ${formatInt(summary.totalKm)} km/år er du over dit break-even (${kmPart}${pubPart ? ` ${pubPart}` : ''}).`
+        : `Med dit nuværende mønster hos ${dso.name} skal du køre ${kmPart}${pubPart ? ` (${pubPart})` : ''}, før Clever One kan betale sig.`,
       tone: 'blue',
     });
   } else if (cleverReference) {
     const saving = cleverReference.annualCost - winner.annualCost;
     insights.push({
       title: 'Hjemmeladning afgør regnestykket',
-      body: `Fordi ${inputs.homeChargingPct}% lades hjemme hos ${dso.name} til ${formatKrPerUnit(
-        homeSummary.actualHomeKwhPrice,
-      )}/kWh, sparer du ${formatDkk(saving)}/år med ${winner.shortName} fremfor Clever One.`,
+      body: `Med ${formatKrPerUnit(homeSummary.actualHomeKwhPrice)}/kWh hjemme sparer du ${formatDkk(
+        saving,
+      )}/år med ${winner.shortName} fremfor Clever One.`,
       tone: 'blue',
     });
   }
 
-  // 2. Arbitrage / ladevaner
-  if (
+  // 2. Arbitrage / Arbejdsplads
+  if (inputs.workChargingPct > 0) {
+    insights.push({
+      title: `Arbejdsplads (${inputs.workChargingPct}%)`,
+      body: `${formatInt(summary.workKwh)} kWh/år lades på jobbet til ${formatKrPerUnit(
+        inputs.workChargingPrice,
+      )}/kWh — de giver ingen tilbagebetaling eller energitillæg hos Clever.`,
+      tone: 'cyan',
+    });
+  } else if (
     inputs.hasHomeCharger &&
     summary.homeKwh > 0 &&
     cleverReference?.cleverArbitrageNet !== null &&
@@ -77,7 +86,8 @@ export function generateAiInsights(
   }
 
   // 3. Energitillæg
-  const annualSurcharge = homeSummary.cleverEnergySurchargePerKwh * summary.totalAnnualKwh;
+  const cleverBilledKwh = summary.homeKwh + summary.publicKwh;
+  const annualSurcharge = homeSummary.cleverEnergySurchargePerKwh * cleverBilledKwh;
   const modeLabel =
     inputs.energySurchargeMode === '2026-avg'
       ? '2026-snit'
@@ -111,4 +121,32 @@ export function generateAiInsights(
   });
 
   return insights.slice(0, 4);
+}
+
+export function buildShareSummaryText(
+  summary: CalculationSummary,
+  inputs: UserInputs,
+  shareUrl: string,
+): string {
+  const { winner, cleverReference, totalKm, breakEven } = summary;
+  const winnerIsClever = winner.category === 'clever';
+  const diffText =
+    !winnerIsClever && cleverReference
+      ? `Sparer ${formatDkk(cleverReference.annualCost - winner.annualCost)}/år (${formatDkk(
+          (cleverReference.annualCost - winner.annualCost) / 12,
+        )}/md.) ift. ${cleverReference.shortName}.`
+      : `Samlet pris: ${formatDkk(winner.monthlyCost)}/md. (${formatDkk(winner.annualCost)}/år).`;
+
+  const breakEvenText =
+    breakEven.kmBreakEven !== null
+      ? `Break-even for Clever One: ~${formatInt(breakEven.kmBreakEven)} km/år.`
+      : 'Break-even for Clever One ligger over 80.000 km/år med dette mønster.';
+
+  return [
+    `⚡ Clever Thinking (${formatInt(totalKm)} km/år, ${inputs.whPerKm} Wh/km):`,
+    `🏆 Billigst: ${winner.name} (${formatDkk(winner.monthlyCost)}/md.)`,
+    `💰 ${diffText}`,
+    `📊 ${breakEvenText}`,
+    `🔗 Se hele regnestykket: ${shareUrl}`,
+  ].join('\n');
 }
