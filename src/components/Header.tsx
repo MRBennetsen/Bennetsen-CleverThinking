@@ -1,8 +1,12 @@
-import { Check, Moon, RefreshCw, Share2, Sun, Zap } from 'lucide-react';
+import { Calculator, Check, Compass, Moon, RefreshCw, Share2, Sun, Zap } from 'lucide-react';
 import type { SpotPriceData } from '../engine/types';
 import { formatKrPerUnit } from '../utils/format';
 
+export type ActivePage = 'calculator' | 'trip-planner';
+
 interface HeaderProps {
+  activePage: ActivePage;
+  onNavigate: (page: ActivePage) => void;
   spotData: SpotPriceData;
   isLoadingSpot: boolean;
   onRefreshSpot: () => void;
@@ -13,6 +17,8 @@ interface HeaderProps {
 }
 
 export function Header({
+  activePage,
+  onNavigate,
   spotData,
   isLoadingSpot,
   onRefreshSpot,
@@ -27,22 +33,77 @@ export function Header({
     <header className="border-b border-slate-200 dark:border-[#262626] bg-white/85 dark:bg-[#121212]/85 backdrop-blur-md sticky top-0 z-30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#0078d4] to-[#6366f1] shadow-md shadow-[#0078d4]/25 flex items-center justify-center text-white">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('calculator');
+            }}
+            className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#0078d4] to-[#6366f1] shadow-md shadow-[#0078d4]/25 flex items-center justify-center text-white shrink-0"
+          >
             <Zap className="h-5 w-5" />
-          </div>
+          </a>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('calculator');
+                }}
+                className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white hover:text-[#0078d4] dark:hover:text-[#3898ff] transition-colors"
+              >
                 Clever Thinking
-              </h1>
-              <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium cv-pill">
-                Lade-Analyse · 2026–2028
+              </a>
+              <span className="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium cv-pill">
+                2026–2028
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-[#9c9c9c]">
-              clever-thinking.bennetsen.dk · Cloud-drevet analyse af Clever One & alternativer
+              clever-thinking.bennetsen.dk
             </p>
           </div>
+
+          {/* Fane-navigation */}
+          <nav
+            aria-label="Hovednavigation"
+            className="ml-1 sm:ml-4 inline-flex rounded-xl bg-slate-100 dark:bg-[#1c1c1c] p-1 border border-slate-200 dark:border-[#2e2e2e]"
+          >
+            <a
+              href="/"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                  e.preventDefault();
+                  onNavigate('calculator');
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                activePage === 'calculator'
+                  ? 'bg-[#0078d4] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-[#9c9c9c] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Calculator className="h-3.5 w-3.5" />
+              <span>Ladeberegner</span>
+            </a>
+            <a
+              href="/trip-planner"
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                  e.preventDefault();
+                  onNavigate('trip-planner');
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                activePage === 'trip-planner'
+                  ? 'bg-[#0078d4] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-[#9c9c9c] hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Compass className="h-3.5 w-3.5" />
+              <span>Trip Planner</span>
+            </a>
+          </nav>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -67,7 +128,7 @@ export function Header({
             <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
               {formatKrPerUnit(avgInklMoms)}/kWh
             </span>
-            <span className="hidden md:inline text-slate-500 dark:text-[#888888]">
+            <span className="hidden xl:inline text-slate-500 dark:text-[#888888]">
               (snit inkl. moms)
             </span>
             <button
@@ -94,7 +155,7 @@ export function Header({
             ) : (
               <>
                 <Share2 className="h-3.5 w-3.5 text-[#0078d4] dark:text-[#3898ff]" />
-                <span>Del regnestykke</span>
+                <span>Del</span>
               </>
             )}
           </button>
