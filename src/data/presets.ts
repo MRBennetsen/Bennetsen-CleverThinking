@@ -119,6 +119,37 @@ export const EV_PRESETS: EvPreset[] = [
   { id: 'fiat-500e', brand: 'Fiat', name: 'Fiat 500e', whPerKm: 146, note: 'Lille bybil' },
   { id: 'dacia-spring', brand: 'Dacia', name: 'Dacia Spring', whPerKm: 138, note: 'Ultralet bybil' },
 
+  // KGM (tidl. SsangYong)
+  { id: 'kgm-torres-evx', brand: 'KGM', name: 'KGM Torres EVX', whPerKm: 187, note: 'Rummelig familie-SUV (tidl. SsangYong)' },
+
+  // Smart & Zeekr
+  { id: 'smart-1', brand: 'Smart', name: 'Smart #1', whPerKm: 174, note: 'Kompakt SUV' },
+  { id: 'smart-3', brand: 'Smart', name: 'Smart #3', whPerKm: 170, note: 'Sporty crossover coupé' },
+  { id: 'smart-5', brand: 'Smart', name: 'Smart #5', whPerKm: 192, note: 'Stor 800V SUV' },
+  { id: 'zeekr-x', brand: 'Zeekr', name: 'Zeekr X', whPerKm: 173, note: 'Kompakt premium SUV' },
+  { id: 'zeekr-001', brand: 'Zeekr', name: 'Zeekr 001', whPerKm: 182, note: 'Shooting brake med lang rækkevidde' },
+  { id: 'zeekr-7x', brand: 'Zeekr', name: 'Zeekr 7X', whPerKm: 186, note: '800V familie-SUV' },
+
+  // NIO & Hongqi
+  { id: 'nio-et5', brand: 'NIO', name: 'NIO ET5 / ET5 Touring', whPerKm: 184, note: 'Fås som stationcar' },
+  { id: 'nio-el6', brand: 'NIO', name: 'NIO EL6', whPerKm: 204, note: 'Mellemklasse SUV med batteriskift' },
+  { id: 'hongqi-ehs9', brand: 'Hongqi', name: 'Hongqi E-HS9', whPerKm: 245, note: 'Stor 6/7-personers luksus-SUV' },
+  { id: 'hongqi-ehs7', brand: 'Hongqi', name: 'Hongqi EHS7', whPerKm: 196, note: '800V mellemklasse SUV' },
+
+  // Øvrige mærker i Danmark
+  { id: 'jeep-avenger', brand: 'Jeep', name: 'Jeep Avenger Electric', whPerKm: 158, note: 'Kompakt crossover' },
+  { id: 'subaru-solterra', brand: 'Subaru', name: 'Subaru Solterra', whPerKm: 190, note: 'AWD mellemklasse SUV' },
+  { id: 'mazda-mx30', brand: 'Mazda', name: 'Mazda MX-30', whPerKm: 178, note: 'Kompakt by-crossover' },
+  { id: 'mazda-6e', brand: 'Mazda', name: 'Mazda 6e', whPerKm: 164, note: 'Strømlinet liftback' },
+  { id: 'honda-eny1', brand: 'Honda', name: 'Honda e:Ny1', whPerKm: 182, note: 'Kompakt SUV' },
+  { id: 'lexus-rz450e', brand: 'Lexus', name: 'Lexus RZ 450e', whPerKm: 196, note: 'Premium AWD SUV' },
+  { id: 'leapmotor-t03', brand: 'Leapmotor', name: 'Leapmotor T03', whPerKm: 144, note: 'Prisvenlig bybil' },
+  { id: 'leapmotor-c10', brand: 'Leapmotor', name: 'Leapmotor C10', whPerKm: 185, note: 'Rummelig familie-SUV' },
+  { id: 'omoda-e5', brand: 'Omoda', name: 'Omoda E5', whPerKm: 176, note: 'Kompakt SUV' },
+  { id: 'maxus-euniq6', brand: 'Maxus', name: 'Maxus Euniq 6', whPerKm: 205, note: 'Stor familie-SUV' },
+  { id: 'maxus-mifa9', brand: 'Maxus', name: 'Maxus MIFA 9', whPerKm: 235, note: '7-personers el-MPV' },
+  { id: 'voyah-free', brand: 'Voyah', name: 'Voyah Free', whPerKm: 215, note: 'Stor 4WD luksus-SUV' },
+
   // Custom
   { id: 'custom', brand: 'Brugerdefineret', name: 'Brugerdefineret forbrug', whPerKm: 180, note: 'Indtast selv Wh/km med slideren' },
 ];
